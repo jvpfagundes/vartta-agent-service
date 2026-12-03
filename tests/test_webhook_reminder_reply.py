@@ -133,6 +133,24 @@ class WebhookReminderReplyTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self._sent(), ["Agendamento confirmado"])
         self.assertEqual(use_case.messages, [])
 
+    async def test_natural_confirmation_phrases_forward_choice_1(self) -> None:
+        for text in ["Confirmo, obg", "Boa tarde\nPode confirmar"]:
+            with self.subTest(text=text):
+                FakeWahaClient.instances = []
+                FakeSchedulaClient.instances = []
+                FakeSchedulaClient.outcome = {
+                    "result": "confirmed",
+                    "message": "Agendamento confirmado",
+                }
+
+                use_case = await self._run(_extracted(text), _config())
+
+                self.assertEqual(
+                    FakeSchedulaClient.instances[0].calls, [("5511999999999", "1")]
+                )
+                self.assertEqual(self._sent(), ["Agendamento confirmado"])
+                self.assertEqual(use_case.messages, [])
+
     async def test_cancellation_is_forwarded(self) -> None:
         FakeSchedulaClient.outcome = {"result": "canceled", "message": "Cancelado"}
 
@@ -189,7 +207,7 @@ class WebhookReminderReplyTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(use_case.messages, ["1"])
 
     async def test_other_texts_never_reach_the_reminder_endpoint(self) -> None:
-        for text in ["oi", "12", "1 corte", "sim"]:
+        for text in ["oi", "12", "1 corte", "sim, quero agendar"]:
             with self.subTest(text=text):
                 FakeSchedulaClient.instances = []
                 await self._run(_extracted(text), _config())
